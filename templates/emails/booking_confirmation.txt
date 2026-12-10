@@ -1,0 +1,12 @@
+REEL — YOUR TICKETS
+
+Your night is booked, {{ name }}.
+
+Movie: {{ movie }}
+When: {{ show_time }}
+Theater: {{ theater }}
+Seats: {{ seats }}
+Payment ID: {{ payment_id }}
+Booking: {{ booking_id }}
+
+Show this booking ID at the theater. Enjoy the show!

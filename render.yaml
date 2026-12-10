@@ -1,0 +1,104 @@
+services:
+  - type: web
+    name: reel-booking
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reel-booking-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: reel-booking-redis
+          type: keyvalue
+          property: connectionString
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: VITE_STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+  - type: worker
+    name: reel-booking-worker
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerCommand: celery -A bookmyshow worker --loglevel=INFO
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        fromService: {name: reel-booking, type: web, envVarKey: DJANGO_SECRET_KEY}
+      - key: DATABASE_URL
+        fromDatabase: {name: reel-booking-db, property: connectionString}
+      - key: REDIS_URL
+        fromService: {name: reel-booking-redis, type: keyvalue, property: connectionString}
+      - key: STRIPE_SECRET_KEY
+        fromService: {name: reel-booking, type: web, envVarKey: STRIPE_SECRET_KEY}
+      - key: SMTP_HOST
+        fromService: {name: reel-booking, type: web, envVarKey: SMTP_HOST}
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        fromService: {name: reel-booking, type: web, envVarKey: SMTP_USER}
+      - key: SMTP_PASS
+        fromService: {name: reel-booking, type: web, envVarKey: SMTP_PASS}
+      - key: EMAIL_FROM
+        fromService: {name: reel-booking, type: web, envVarKey: EMAIL_FROM}
+
+  - type: worker
+    name: reel-booking-beat
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerCommand: celery -A bookmyshow beat --loglevel=INFO
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        fromService: {name: reel-booking, type: web, envVarKey: DJANGO_SECRET_KEY}
+      - key: DATABASE_URL
+        fromDatabase: {name: reel-booking-db, property: connectionString}
+      - key: REDIS_URL
+        fromService: {name: reel-booking-redis, type: keyvalue, property: connectionString}
+
+  - type: keyvalue
+    name: reel-booking-redis
+    region: singapore
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
+
+databases:
+  - name: reel-booking-db
+    region: singapore
+    plan: free
+    databaseName: bookmyshow
+    user: reel
+    postgresMajorVersion: "17"
+    ipAllowList: []
